@@ -230,7 +230,7 @@ function Dashboard({ session }: { session: Session }) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Резерв счетов</h1>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            {session.user.email}
+            Период: {period ? period.name.toLowerCase() : "…"}
             <Badge variant={role === "admin" ? "default" : "outline"}>
               {role === "admin" ? "админ" : "пользователь"}
             </Badge>
