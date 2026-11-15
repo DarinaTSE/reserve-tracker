@@ -74,6 +74,16 @@ function Login() {
     if (error) setMsg(error.message);
   }
 
+  async function magic() {
+    setMsg("");
+    if (!email) { setMsg("Введите почту."); return; }
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setMsg(error ? error.message : "Ссылка для входа отправлена на почту.");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMsg("");
@@ -118,6 +128,9 @@ function Login() {
               {mode === "in" ? "Войти" : "Зарегистрироваться"}
             </Button>
           </form>
+          <Button type="button" variant="outline" className="w-full" onClick={magic}>
+            Войти по ссылке из письма
+          </Button>
           <button type="button" className="text-sm text-muted-foreground underline"
             onClick={() => setMode(mode === "in" ? "up" : "in")}>
             {mode === "in" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}
