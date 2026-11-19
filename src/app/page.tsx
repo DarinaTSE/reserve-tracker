@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { parseCsv } from "@/lib/csv";
+import { callPhone, phoneErrorText, TEST_MODE_HINT } from "@/lib/phone";
+import { mergeImport, rowToInvoice, type InvoiceFields } from "@/lib/importMerge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +67,25 @@ function Login() {
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"in" | "up">("in");
   const [msg, setMsg] = useState("");
+  const [pPhone, setPPhone] = useState("");
+  const [pCode, setPCode] = useState("");
+  const [pSent, setPSent] = useState(false);
+
+  async function phoneStart() {
+    setMsg("");
+    const r = await callPhone("login-start", { phone: pPhone });
+    if (!r.ok) { setMsg(phoneErrorText(r.error)); return; }
+    setPSent(true);
+    setMsg(r.data.test_mode ? TEST_MODE_HINT : "Если номер подтверждён в аккаунте, мы отправили код.");
+  }
+
+  async function phoneFinish() {
+    setMsg("");
+    const r = await callPhone("login-finish", { phone: pPhone, code: pCode });
+    if (!r.ok || !r.data.token_hash) { setMsg(phoneErrorText(r.ok ? "invalid_code" : r.error)); return; }
+    const { error } = await supabase.auth.verifyOtp({ token_hash: r.data.token_hash, type: "email" });
+    if (error) setMsg("Не удалось войти по коду. Попробуйте ещё раз.");
+  }
 
   async function google() {
     setMsg("");
@@ -131,6 +153,22 @@ function Login() {
           <Button type="button" variant="outline" className="w-full" onClick={magic}>
             Войти по ссылке из письма
           </Button>
+          <div className="space-y-2 border-t pt-4">
+            <Label htmlFor="phone">Вход по телефону (код подтверждения)</Label>
+            <Input id="phone" type="tel" placeholder="+7 701 123 45 67" value={pPhone}
+              onChange={(e) => setPPhone(e.target.value)} />
+            {!pSent ? (
+              <Button type="button" variant="outline" className="w-full" onClick={phoneStart}>
+                Получить код
+              </Button>
+            ) : (
+              <>
+                <Input inputMode="numeric" placeholder="Код подтверждения" value={pCode}
+                  onChange={(e) => setPCode(e.target.value)} />
+                <Button type="button" className="w-full" onClick={phoneFinish}>Войти по коду</Button>
+              </>
+            )}
+          </div>
           <button type="button" className="text-sm text-muted-foreground underline"
             onClick={() => setMode(mode === "in" ? "up" : "in")}>
             {mode === "in" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}
@@ -164,6 +202,8 @@ function Dashboard({ session }: { session: Session }) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState("");
+  const [importMsg, setImportMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const loadPeriods = useCallback(async () => {
     const { data: prof } = await supabase.from("profiles").select("role").eq("id", session.user.id).single();
@@ -177,6 +217,7 @@ function Dashboard({ session }: { session: Session }) {
         name: `${MONTHS[now.getMonth()]} ${now.getFullYear()}`,
         starts_on: iso(first),
         ends_on: iso(last),
+        is_active: true,
       });
       ({ data } = await supabase.from("periods").select("*").order("starts_on", { ascending: false }));
     }
@@ -221,6 +262,52 @@ function Dashboard({ session }: { session: Session }) {
     loadInvoices();
   }
 
+  // Импорт CSV: новые счета добавляются, у существующих заполняются только пустые поля
+  async function importCsv(file: File) {
+    setError("");
+    setImportMsg("");
+    const rows = parseCsv(await file.text());
+    const { data: existing, error: e1 } = await supabase.from("invoices").select("*");
+    if (e1) { setError(e1.message); return; }
+    const byKey = new Map((existing ?? []).map((i) => [`${i.dealer_name}|${i.invoice_no}`, i]));
+    let added = 0, filled = 0, same = 0;
+    const skipped: string[] = [];
+
+    for (const [idx, raw] of rows.entries()) {
+      const line = idx + 2;
+      const { fields, errors } = rowToInvoice(raw);
+      if (!fields.dealer_name || !fields.invoice_no) { skipped.push(`строка ${line}: нет дилера или номера счёта`); continue; }
+      if (errors.length) { skipped.push(`строка ${line}: ${errors.join(", ")}`); continue; }
+      const key = `${fields.dealer_name}|${fields.invoice_no}`;
+      const ex = byKey.get(key);
+      if (ex) {
+        const { merged, changed } = mergeImport(ex as InvoiceFields, fields);
+        if (changed.length === 0) { same++; continue; }
+        const patch = Object.fromEntries(changed.map((k) => [k, merged[k]]));
+        const { error } = await supabase.from("invoices").update(patch).eq("id", ex.id);
+        if (error) skipped.push(`строка ${line}: ${error.message}`); else filled++;
+      } else {
+        if (fields.amount_usd == null || !fields.expires_on) { skipped.push(`строка ${line}: для нового счёта нужны сумма и срок`); continue; }
+        const row = {
+          period_id: periodId,
+          dealer_name: fields.dealer_name,
+          invoice_no: fields.invoice_no,
+          amount_usd: fields.amount_usd,
+          expires_on: fields.expires_on,
+          extensions: fields.extensions ?? 0,
+          comment: fields.comment ?? null,
+          shipment_status: fields.shipment_status ?? null,
+        };
+        const { data, error } = await supabase.from("invoices").insert(row).select().single();
+        if (error) skipped.push(`строка ${line}: ${error.message}`);
+        else { added++; byKey.set(key, data); }
+      }
+    }
+    setImportMsg(`Импорт: добавлено ${added}, дополнено пустых полей ${filled}, без изменений ${same}, пропущено ${skipped.length}`);
+    if (skipped.length) setError(skipped.slice(0, 5).join("; "));
+    loadInvoices();
+  }
+
   const burning = invoices.filter((i) => daysLeft(i.expires_on) <= 1).length;
   const period = periods.find((p) => p.id === periodId);
 
@@ -238,6 +325,13 @@ function Dashboard({ session }: { session: Session }) {
         </div>
         <div className="flex gap-2">
           <Button onClick={() => setForm(emptyForm())}>Добавить счёт</Button>
+          <Button variant="outline" onClick={() => fileRef.current?.click()}>Импорт CSV</Button>
+          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importCsv(f);
+              e.target.value = "";
+            }} />
           <Button variant="outline" onClick={() => supabase.auth.signOut()}>Выйти</Button>
         </div>
       </header>
@@ -297,6 +391,7 @@ function Dashboard({ session }: { session: Session }) {
         </Card>
       )}
 
+      {importMsg && <p className="mb-4 text-sm text-muted-foreground">{importMsg}</p>}
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
 
       <Card>
@@ -345,6 +440,81 @@ function Dashboard({ session }: { session: Session }) {
   );
 }
 
+// Телефон обязателен: пока номер не подтверждён кодом, показываем только шаг подтверждения
+function PhoneGate({ onDone }: { onDone: () => void }) {
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function send() {
+    setMsg("");
+    const r = await callPhone("add", { phone });
+    if (!r.ok) { setMsg(phoneErrorText(r.error)); return; }
+    setSent(true);
+    setMsg(r.data.test_mode ? TEST_MODE_HINT : "Код отправлен. Он действует 5 минут.");
+  }
+
+  async function confirm() {
+    setMsg("");
+    const r = await callPhone("confirm", { phone, code });
+    if (!r.ok) { setMsg(phoneErrorText(r.error)); return; }
+    onDone();
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
+      <Card>
+        <CardHeader>
+          <CardTitle>Подтвердите телефон</CardTitle>
+          <CardDescription>
+            Номер привязывается к вашему аккаунту после подтверждения кодом. После этого можно входить и по телефону.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="gate-phone">Номер телефона</Label>
+            <Input id="gate-phone" type="tel" placeholder="+7 701 123 45 67" value={phone}
+              onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          {!sent ? (
+            <Button className="w-full" onClick={send}>Отправить код</Button>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <Label htmlFor="gate-code">Код подтверждения</Label>
+                <Input id="gate-code" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} />
+              </div>
+              <Button className="w-full" onClick={confirm}>Подтвердить</Button>
+            </>
+          )}
+          <Button variant="outline" className="w-full" onClick={() => supabase.auth.signOut()}>Выйти</Button>
+          {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
+
+function Authed({ session }: { session: Session }) {
+  const [hasPhone, setHasPhone] = useState<boolean | null>(null);
+
+  const check = useCallback(async () => {
+    const { data } = await supabase
+      .from("login_methods")
+      .select("confirmed_at")
+      .eq("channel", "phone")
+      .not("confirmed_at", "is", null)
+      .limit(1);
+    setHasPhone((data ?? []).length > 0);
+  }, []);
+
+  useEffect(() => { check(); }, [check]);
+
+  if (hasPhone === null) return <main className="flex-1" />;
+  return hasPhone ? <Dashboard session={session} /> : <PhoneGate onDone={check} />;
+}
+
 export default function Home() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -359,5 +529,5 @@ export default function Home() {
   }, []);
 
   if (!ready) return <main className="flex-1" />;
-  return session ? <Dashboard session={session} /> : <Login />;
+  return session ? <Authed session={session} /> : <Login />;
 }
