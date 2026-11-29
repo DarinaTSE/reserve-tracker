@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { parseCsv } from "@/lib/csv";
+import { nextStep } from "@/lib/statement";
 import { AuthGate } from "@/components/AuthGate";
 import { Nav } from "@/components/Nav";
 import { mergeImport, rowToInvoice, type InvoiceFields } from "@/lib/importMerge";
@@ -85,6 +87,7 @@ function Dashboard({ session }: { session: Session }) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState("");
+  const [paidCents, setPaidCents] = useState<Record<string, number>>({});
   const [importMsg, setImportMsg] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -114,6 +117,16 @@ function Dashboard({ session }: { session: Session }) {
       .eq("period_id", periodId).order("expires_on");
     if (error) setError(error.message);
     setInvoices(data ?? []);
+    // оплаченные суммы по счетам: нужны, чтобы оплаченные не попадали в «Горят»
+    const sums: Record<string, number> = {};
+    for (let from = 0; ; from += 1000) {
+      const res = await supabase.from("payments").select("invoice_id, amount_usd")
+        .eq("status", "accepted").order("id").range(from, from + 999);
+      if (res.error) { setError(res.error.message); break; }
+      for (const p of res.data) sums[p.invoice_id] = (sums[p.invoice_id] ?? 0) + Math.round(Number(p.amount_usd) * 100);
+      if (res.data.length < 1000) break;
+    }
+    setPaidCents(sums);
   }, [periodId]);
 
   useEffect(() => { loadPeriods(); }, [loadPeriods]);
@@ -141,7 +154,7 @@ function Dashboard({ session }: { session: Session }) {
   async function remove(id: string) {
     if (!confirm("Удалить счёт?")) return;
     const { error } = await supabase.from("invoices").delete().eq("id", id);
-    if (error) setError(error.message);
+    if (error) setError(error.code === "23503" ? "Счёт с платежами удалить нельзя." : error.message);
     loadInvoices();
   }
 
@@ -191,7 +204,9 @@ function Dashboard({ session }: { session: Session }) {
     loadInvoices();
   }
 
-  const burning = invoices.filter((i) => daysLeft(i.expires_on) <= 1).length;
+  const isPaid = (i: Invoice) =>
+    nextStep({ amountUsd: Number(i.amount_usd), supply: null }, (paidCents[i.id] ?? 0) / 100, false).paid;
+  const burning = invoices.filter((i) => daysLeft(i.expires_on) <= 1 && !isPaid(i)).length;
   const period = periods.find((p) => p.id === periodId);
 
   return (
@@ -303,10 +318,12 @@ function Dashboard({ session }: { session: Session }) {
               {invoices.map((i) => (
                 <TableRow key={i.id}>
                   <TableCell className="font-medium">{i.dealer_name}</TableCell>
-                  <TableCell>{i.invoice_no}</TableCell>
+                  <TableCell>
+                    <Link href={`/invoices/${i.id}`} className="underline underline-offset-4">{i.invoice_no}</Link>
+                  </TableCell>
                   <TableCell className="text-right">{Number(i.amount_usd).toLocaleString("ru-RU")}</TableCell>
                   <TableCell>{i.extensions} из 3</TableCell>
-                  <TableCell><StatusBadge days={daysLeft(i.expires_on)} /></TableCell>
+                  <TableCell>{isPaid(i) ? <Badge variant="outline">Оплачен</Badge> : <StatusBadge days={daysLeft(i.expires_on)} />}</TableCell>
                   <TableCell className="space-x-1 text-right whitespace-nowrap">
                     <Button size="sm" variant="outline" onClick={() => setForm({
                       id: i.id, dealer_name: i.dealer_name, invoice_no: i.invoice_no,

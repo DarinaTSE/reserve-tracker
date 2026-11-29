@@ -105,7 +105,9 @@ function Payments({ session }: { session: Session }) {
               <TableBody>
                 {list.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell>{p.receipt_no}</TableCell>
+                    <TableCell>
+                      <Link href={`/statement/payments/${p.id}`} className="underline underline-offset-4">{p.receipt_no}</Link>
+                    </TableCell>
                     <TableCell>{ruDate(p.paid_on)}</TableCell>
                     <TableCell>{p.dealer_raw}</TableCell>
                     <TableCell>{p.order_raw}</TableCell>

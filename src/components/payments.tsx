@@ -2,12 +2,17 @@
 
 // Общие части экранов выписки и платежей
 import { supabase } from "@/lib/supabase";
+import type { Supply } from "@/lib/statement";
 import { Badge } from "@/components/ui/badge";
 
 export type PaymentStatus = "review" | "accepted" | "rejected";
 export type Payment = {
   id: string; receipt_no: string; paid_on: string; dealer_raw: string; order_raw: string;
   amount_kzt: number; amount_usd: number; status: PaymentStatus; review_reason: string | null;
+  rate: number; invoice_id: string | null;
+};
+export type Invoice = {
+  id: string; dealer_name: string; invoice_no: string; amount_usd: number; expires_on: string; supply_type: Supply | null;
 };
 
 export const STATUS_TEXT: Record<PaymentStatus, string> = {
@@ -27,7 +32,7 @@ export async function loadOwnPayments(userId: string): Promise<Payment[]> {
   const all: Payment[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from("payments")
-      .select("id, receipt_no, paid_on, dealer_raw, order_raw, amount_kzt, amount_usd, status, review_reason")
+      .select("id, receipt_no, paid_on, dealer_raw, order_raw, amount_kzt, amount_usd, status, review_reason, rate, invoice_id")
       .eq("owner_id", userId)
       .order("paid_on", { ascending: false }).order("receipt_no")
       .range(from, from + 999);
@@ -36,6 +41,25 @@ export async function loadOwnPayments(userId: string): Promise<Payment[]> {
     if (data.length < 1000) return all;
   }
 }
+
+export async function loadOwnInvoices(userId: string): Promise<Invoice[]> {
+  const all: Invoice[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("invoices")
+      .select("id, dealer_name, invoice_no, amount_usd, expires_on, supply_type")
+      .eq("owner_id", userId).order("invoice_no").order("id").range(from, from + 999);
+    if (error) throw new Error(error.message);
+    all.push(...(data as Invoice[]));
+    if (data.length < 1000) return all;
+  }
+}
+
+// Суммы складываются в центах
+export const sumUsd = (list: { amount_usd: number }[]) =>
+  list.reduce((s, p) => s + Math.round(Number(p.amount_usd) * 100), 0) / 100;
+
+export const percent = (paid: number, amount: number) =>
+  Number(amount) > 0 ? `${num(Math.round((paid / Number(amount)) * 1000) / 10)}%` : "нет суммы счёта";
 
 // Итог дня (раздел 5.5): «Учтён» и «На проверке», без отклонённых
 export function DayTotal({ payments, day }: { payments: Payment[]; day: string }) {
