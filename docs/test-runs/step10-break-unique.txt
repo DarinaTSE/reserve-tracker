@@ -1,0 +1,126 @@
+$ BREAK=pay-unique vitest run tests/db/payments.test.ts   (23:50:34)
+
+ RUN  v5.1.1 C:/Users/User/Desktop/AI Engineer/week-04-vibecoding-claude-code/reserve-tracker
+
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → Учтён 1638ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → На проверке 1400ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Учтён (пользователь привязывает к счёту) 1722ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Отклонён 1690ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > Отклонён → На проверке 1837ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → На проверке 1440ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → Отклонён 1591ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → другой счёт 1665ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > у Учтённого нельзя изменить сумму 1536ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Отклонён → Учтён 1792ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: На проверке → На проверке 1683ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: Отклонён → Отклонён 1727ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > создать сразу в «Отклонён» нельзя 1586ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж 1759ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму 1693ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может вставить платёж в обход функции 1695ms
+ × tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж 1602ms
+   → expected null to be '23505' // Object.is equality
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: «Учтён» без счёта нельзя 4467ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: у «На проверке» счёта нет 1517ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О4: одно подтверждение на оплаченную сумму и сумму счёта 1694ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О5: один курс на дату 1545ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > счёт с платежом удалить нельзя 1574ms
+ ✓ tests/db/payments.test.ts > Доступ > платёж нельзя привязать к чужому счёту 1930ms
+ ✓ tests/db/payments.test.ts > Доступ > другой пользователь не видит и не меняет платёж 2009ms
+ × tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись 1468ms
+   → there is no unique or exclusion constraint matching the ON CONFLICT specification
+ × tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего 1491ms
+   → there is no unique or exclusion constraint matching the ON CONFLICT specification
+ × tests/db/payments.test.ts > Запись выписки одной операцией > ошибка в одной строке: не записано ничего 1636ms
+   → expected '42P10' to be '23514' // Object.is equality
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О1: два одновременных запроса записывают номер один раз
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О2: два одновременных отклонения проходят один раз
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж
+AssertionError: expected null to be '23505' // Object.is equality
+
+- Expected:
+"23505"
+
++ Received:
+null
+
+ ❯ rejects tests/db/payments.test.ts:93:17
+     91| async function rejects(sql: string, params: unknown[], code = "23514")…
+     92|   const r = await expectDbError(client, sql, params, code);
+     93|   expect(r.got).toBe(r.expected);
+       |                 ^
+     94| }
+     95|
+ ❯ tests/db/payments.test.ts:207:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись
+error: there is no unique or exclusion constraint matching the ON CONFLICT specification
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:45:61
+     43| });
+     44|
+     45| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     46|
+     47| async function asUser(uid: string) {
+ ❯ tests/db/payments.test.ts:281:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 655, severity: 'ERROR', code: '42P10', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'SQL statement "insert into public.payments (owner_id, import_id, receipt_no, paid_on, dealer_raw, order_raw,
+      amount_kzt, rate, amount_usd, status, review_reason, invoice_id)
+    values (uid, imp, r.receipt_no, r.paid_on, r.dealer, r."order",
+      r.amount_kzt, v_rate, round(r.amount_kzt::numeric(14, 2) / v_rate, 2), r.status, r.reason, r.invoice_id)
+    on conflict (owner_id, receipt_no) do nothing"
+PL/pgSQL function public.import_statement(jsonb,jsonb,integer,integer) line 41 at SQL statement', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'plancat.c', routine: 'infer_arbiter_indexes' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего
+error: there is no unique or exclusion constraint matching the ON CONFLICT specification
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:45:61
+     43| });
+     44|
+     45| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     46|
+     47| async function asUser(uid: string) {
+ ❯ tests/db/payments.test.ts:291:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 655, severity: 'ERROR', code: '42P10', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'SQL statement "insert into public.payments (owner_id, import_id, receipt_no, paid_on, dealer_raw, order_raw,
+      amount_kzt, rate, amount_usd, status, review_reason, invoice_id)
+    values (uid, imp, r.receipt_no, r.paid_on, r.dealer, r."order",
+      r.amount_kzt, v_rate, round(r.amount_kzt::numeric(14, 2) / v_rate, 2), r.status, r.reason, r.invoice_id)
+    on conflict (owner_id, receipt_no) do nothing"
+PL/pgSQL function public.import_statement(jsonb,jsonb,integer,integer) line 41 at SQL statement', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'plancat.c', routine: 'infer_arbiter_indexes' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/db/payments.test.ts > Запись выписки одной операцией > ошибка в одной строке: не записано ничего
+AssertionError: expected '42P10' to be '23514' // Object.is equality
+
+Expected: "23514"
+Received: "42P10"
+
+ ❯ rejects tests/db/payments.test.ts:93:17
+     91| async function rejects(sql: string, params: unknown[], code = "23514")…
+     92|   const r = await expectDbError(client, sql, params, code);
+     93|   expect(r.got).toBe(r.expected);
+       |                 ^
+     94| }
+     95|
+ ❯ tests/db/payments.test.ts:303:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 23 passed | 2 skipped (29)
+   Start at  23:50:34
+   Duration  47.70s (tests 100%)
+
+код выхода: 1
