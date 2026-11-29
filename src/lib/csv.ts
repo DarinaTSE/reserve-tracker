@@ -6,6 +6,14 @@ export function parseCsv(text: string): Record<string, string>[] {
   const comma = (firstLine.match(/,/g) ?? []).length;
   const delim = semi > comma ? ";" : ",";
 
+  const [head, ...body] = splitCsv(src, delim);
+  if (!head) return [];
+  const keys = head.map((h) => h.trim());
+  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
+}
+
+// Ячейки как есть: лишние значения не теряются, пустые строки пропускаются
+export function splitCsv(src: string, delim: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -32,9 +40,5 @@ export function parseCsv(text: string): Record<string, string>[] {
     } else cell += c;
   }
   if (cell !== "" || row.length > 0) endRow();
-
-  const [head, ...body] = rows;
-  if (!head) return [];
-  const keys = head.map((h) => h.trim());
-  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
+  return rows;
 }
