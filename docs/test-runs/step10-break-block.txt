@@ -1,0 +1,414 @@
+$ BREAK=pay-block vitest run tests/db/payments.test.ts   (30.11 00:30:30)
+
+ RUN  v5.1.1 C:/Users/User/Desktop/AI Engineer/week-04-vibecoding-claude-code/reserve-tracker
+
+ × tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → Учтён 1497ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → На проверке 1361ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Учтён (пользователь привязывает к счёту) 1319ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Отклонён 1214ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: разрешённые переходы > Отклонён → На проверке 1295ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → На проверке 1312ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → Отклонён 1320ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → другой счёт 1356ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > у Учтённого нельзя изменить сумму 1207ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Отклонён → Учтён 1337ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: На проверке → На проверке 1283ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: Отклонён → Отклонён 1247ms
+   → broken
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > создать сразу в «Отклонён» нельзя 1308ms
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж 1864ms
+   → broken
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму 1296ms
+   → broken
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может вставить платёж в обход функции 1729ms
+ × tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж 4312ms
+   → broken
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: «Учтён» без счёта нельзя 1383ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: у «На проверке» счёта нет 1500ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О4: одно подтверждение на оплаченную сумму и сумму счёта 1499ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О5: один курс на дату 1454ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О6: один счёт с парой «дилер + номер» у пользователя 1403ms
+ × tests/db/payments.test.ts > «Только один раз» и «только один» > счёт с платежом удалить нельзя 1169ms
+   → broken
+ × tests/db/payments.test.ts > Доступ > платёж нельзя привязать к чужому счёту 1722ms
+   → broken
+ × tests/db/payments.test.ts > Доступ > другой пользователь не видит и не меняет платёж 1723ms
+   → broken
+ × tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись 1549ms
+   → broken
+ × tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего 1578ms
+   → broken
+ ✓ tests/db/payments.test.ts > Запись выписки одной операцией > ошибка в одной строке: не записано ничего 1601ms
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О1: два одновременных запроса записывают номер один раз
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О2: два одновременных отклонения проходят один раз
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 20 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → Учтён
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:106:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → На проверке
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:111:27
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Учтён (пользователь привязывает к счёту)
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:116:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Отклонён
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:125:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: разрешённые переходы > Отклонён → На проверке
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:133:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → На проверке
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:143:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → Отклонён
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:149:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → другой счёт
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:155:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > у Учтённого нельзя изменить сумму
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:162:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Отклонён → Учтён
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:168:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: На проверке → На проверке
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:174:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: Отклонён → Отклонён
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:180:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:191:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:198:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/20]⎯
+
+ FAIL  tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:213:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/20]⎯
+
+ FAIL  tests/db/payments.test.ts > «Только один раз» и «только один» > счёт с платежом удалить нельзя
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:252:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Доступ > платёж нельзя привязать к чужому счёту
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:261:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Доступ > другой пользователь не видит и не меняет платёж
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ pay tests/db/payments.test.ts:92:15
+ ❯ tests/db/payments.test.ts:268:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 127, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ tests/db/payments.test.ts:298:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 633, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE
+SQL statement "insert into public.payments (owner_id, import_id, receipt_no, paid_on, dealer_raw, order_raw,
+      amount_kzt, rate, amount_usd, status, review_reason, invoice_id)
+    values (uid, imp, r.receipt_no, r.paid_on, r.dealer, r."order",
+      r.amount_kzt, v_rate, round(r.amount_kzt::numeric(14, 2) / v_rate, 2), r.status, r.reason, r.invoice_id)
+    on conflict (owner_id, receipt_no) do nothing"
+PL/pgSQL function public.import_statement(jsonb,jsonb,integer,integer) line 41 at SQL statement', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/20]⎯
+
+ FAIL  tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего
+error: broken
+ ❯ node_modules/pg/lib/client.js:694:17
+ ❯ one tests/db/payments.test.ts:52:61
+     50| });
+     51|
+     52| const one = async (sql: string, params: unknown[] = []) => (await clie…
+       |                                                             ^
+     53|
+     54| async function asUser(uid: string) {
+ ❯ tests/db/payments.test.ts:308:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { length: 633, severity: 'ERROR', code: '23514', detail: undefined, hint: undefined, position: undefined, internalPosition: undefined, internalQuery: undefined, where: 'PL/pgSQL function public.payments_guard() line 2 at RAISE
+SQL statement "insert into public.payments (owner_id, import_id, receipt_no, paid_on, dealer_raw, order_raw,
+      amount_kzt, rate, amount_usd, status, review_reason, invoice_id)
+    values (uid, imp, r.receipt_no, r.paid_on, r.dealer, r."order",
+      r.amount_kzt, v_rate, round(r.amount_kzt::numeric(14, 2) / v_rate, 2), r.status, r.reason, r.invoice_id)
+    on conflict (owner_id, receipt_no) do nothing"
+PL/pgSQL function public.import_statement(jsonb,jsonb,integer,integer) line 41 at SQL statement', schema: undefined, table: undefined, dataType: undefined, constraint: undefined, file: 'pl_exec.c', routine: 'exec_stmt_raise' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/20]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  20 failed | 8 passed | 2 skipped (30)
+   Start at  00:30:30
+   Duration  43.24s (tests 100%)
+
+код выхода: 1

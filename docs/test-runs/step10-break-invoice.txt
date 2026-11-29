@@ -1,0 +1,65 @@
+$ BREAK=invoice-unique vitest run tests/db/payments.test.ts -t О6   (30.11 00:10:50)
+
+ RUN  v5.1.1 C:/Users/User/Desktop/AI Engineer/week-04-vibecoding-claude-code/reserve-tracker
+
+ ↓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → Учтён
+ ↓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → На проверке
+ ↓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Учтён (пользователь привязывает к счёту)
+ ↓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Отклонён
+ ↓ tests/db/payments.test.ts > Платёж: разрешённые переходы > Отклонён → На проверке
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → На проверке
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → Отклонён
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → другой счёт
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > у Учтённого нельзя изменить сумму
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Отклонён → Учтён
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: На проверке → На проверке
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: Отклонён → Отклонён
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > создать сразу в «Отклонён» нельзя
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму
+ ↓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может вставить платёж в обход функции
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: «Учтён» без счёта нельзя
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: у «На проверке» счёта нет
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > О4: одно подтверждение на оплаченную сумму и сумму счёта
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > О5: один курс на дату
+ × tests/db/payments.test.ts > «Только один раз» и «только один» > О6: один счёт с парой «дилер + номер» у пользователя 1772ms
+   → expected null to be '23505' // Object.is equality
+ ↓ tests/db/payments.test.ts > «Только один раз» и «только один» > счёт с платежом удалить нельзя
+ ↓ tests/db/payments.test.ts > Доступ > платёж нельзя привязать к чужому счёту
+ ↓ tests/db/payments.test.ts > Доступ > другой пользователь не видит и не меняет платёж
+ ↓ tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись
+ ↓ tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего
+ ↓ tests/db/payments.test.ts > Запись выписки одной операцией > ошибка в одной строке: не записано ничего
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О1: два одновременных запроса записывают номер один раз
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О2: два одновременных отклонения проходят один раз
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/payments.test.ts > «Только один раз» и «только один» > О6: один счёт с парой «дилер + номер» у пользователя
+AssertionError: expected null to be '23505' // Object.is equality
+
+- Expected:
+"23505"
+
++ Received:
+null
+
+ ❯ rejects tests/db/payments.test.ts:95:17
+     93| async function rejects(sql: string, params: unknown[], code = "23514")…
+     94|   const r = await expectDbError(client, sql, params, code);
+     95|   expect(r.got).toBe(r.expected);
+       |                 ^
+     96| }
+     97|
+ ❯ tests/db/payments.test.ts:237:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 29 skipped (30)
+   Start at  00:10:51
+   Duration  2.12s (tests 92%, import 5%, transform 3%)
+
+код выхода: 1

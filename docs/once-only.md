@@ -9,10 +9,20 @@
 | О3 | «Учтён» имеет ровно один счёт и курс; в других статусах счёта нет | Ограничение `payments_accepted_has_invoice`; одна колонка `invoice_id`; `rate` обязателен, `payments_rate_fkey`, `payments_usd_matches_rate` | `20261129180000_payments.sql` | `payments.test.ts`: два теста «О3» |
 | О4 | Одно подтверждение на оплаченную сумму и сумму счёта | Уникальное ограничение `amount_confirmations_once (invoice_id, paid_usd, invoice_amount_usd)` | `20261129180000_payments.sql` | `payments.test.ts`: «О4» |
 | О5 | Один курс на дату у пользователя | Уникальное ограничение `fx_rates_one_per_date (owner_id, rate_date)` | `20261129180000_payments.sql` | `payments.test.ts`: «О5» |
-| О6 | Один счёт с парой «дилер + номер» у пользователя | Уникальный индекс `invoices_owner_dealer_no_key` | `20261119000000_active_period_restrict_delete_import_fields.sql` | отдельного теста нет |
+| О6 | Один счёт с парой «дилер + номер» у пользователя | Уникальный индекс `invoices_owner_dealer_no_key` | `20261119000000_active_period_restrict_delete_import_fields.sql` | `payments.test.ts`: «О6: один счёт с парой» |
 | О7 | Один активный период у пользователя | Частичный уникальный индекс `periods_one_active_per_owner` | `20261119000000_active_period_restrict_delete_import_fields.sql` | `rules.test.ts`: «второй активный период не создаётся» |
 
-Прогон `npm run test:db` 29.11.2026 в 23:21: 43 теста из 43 прошли.
+Прогон всех тестов базы 30.11.2026 в 00:10: 44 из 44 прошли. Каждое из семи правил ломали нарочно, и его тест падал:
+
+| № | Поломка (`npm run test:db:break -- имя`) | Вывод прогона |
+|---|---|---|
+| О1 | `pay-unique` | `docs/test-runs/step10-break-unique.txt` |
+| О2 | `pay-transition` | `docs/test-runs/step10-break-transition.txt` |
+| О3 | `pay-link` | `docs/test-runs/step10-break-link.txt` |
+| О4 | `confirm` | `docs/test-runs/step10-break-confirm.txt` |
+| О5 | `rate` | `docs/test-runs/step10-break-rate.txt` |
+| О6 | `invoice-unique` | `docs/test-runs/step10-break-invoice.txt` |
+| О7 | `active` | `docs/test-runs/step10-break-period.txt` |
 
 ## Что было только на странице и что перенесено
 Правил из таблицы, которые держались бы только на странице, не нашлось: переносить было нечего. Правила О1–О5 созданы миграцией до экранов, О6 и О7 уже были в базе с задания 18.
@@ -34,4 +44,4 @@
 ## Ограничения
 - Уникальность сравнивает строки как есть: латинская «K» и русская «К» в номере поступления считаются разными номерами (раздел «Потом» в плане).
 - Номера счетов `1070` и `001070` для О6 разные; платёж с таким номером уходит «На проверке» (сценарий С7).
-- Экранов подтверждения суммы (О4) и привязки платежа пока нет: эти правила проверены только тестами базы.
+- На экране проверены повторная запись из двух вкладок (О1) и удаление счёта с платежом; остальные запреты проверены тестами базы.

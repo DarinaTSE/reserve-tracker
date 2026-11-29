@@ -1,0 +1,38 @@
+$ BREAK=active vitest run tests/db/rules.test.ts -t второй активный период   (30.11 00:10:53)
+
+ RUN  v5.1.1 C:/Users/User/Desktop/AI Engineer/week-04-vibecoding-claude-code/reserve-tracker
+
+ × tests/db/rules.test.ts > Проверка 2. Активный период и связанные записи > второй активный период у того же пользователя не создаётся 1282ms
+   → expected null to be '23505' // Object.is equality
+ ↓ tests/db/rules.test.ts > Проверка 2. Активный период и связанные записи > неактивных периодов может быть сколько угодно, а у другого пользователя свой активный
+ ↓ tests/db/rules.test.ts > Проверка 2. Активный период и связанные записи > период со счетами удалить нельзя
+ ↓ tests/db/rules.test.ts > Проверка 2. Активный период и связанные записи > пустой период удалить можно
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/rules.test.ts > Проверка 2. Активный период и связанные записи > второй активный период у того же пользователя не создаётся
+AssertionError: expected null to be '23505' // Object.is equality
+
+- Expected:
+"23505"
+
++ Received:
+null
+
+ ❯ tests/db/rules.test.ts:50:19
+     48|       "23505",
+     49|     );
+     50|     expect(r.got).toBe(r.expected);
+       |                   ^
+     51|   });
+     52|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 skipped (4)
+   Start at  00:10:53
+   Duration  1.59s (tests 93%, import 6%, transform 1%, worker 1%)
+
+код выхода: 1

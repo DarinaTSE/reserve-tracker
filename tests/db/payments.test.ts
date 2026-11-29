@@ -12,7 +12,9 @@ import { connect, expectDbError, newUser } from "./helpers";
 //   pay-link        — «Учтён» без счёта (О3)
 //   confirm         — два одинаковых подтверждения суммы (О4)
 //   rate            — два курса на одну дату (О5)
-//   pay-access      — пользователь может менять сумму и удалять платежи
+//   pay-access      — пользователь может вставлять, менять сумму и удалять платежи
+//   pay-block       — проверка отклоняет и разрешённые переходы
+//   invoice-unique  — два счёта с одной парой «дилер + номер» (О6)
 
 const MIGRATION = "supabase/migrations/20261129180000_payments.sql";
 const BREAKS: Record<string, string> = {
@@ -21,7 +23,12 @@ const BREAKS: Record<string, string> = {
   "pay-link": "alter table public.payments drop constraint payments_accepted_has_invoice",
   confirm: "alter table public.amount_confirmations drop constraint amount_confirmations_once",
   rate: "alter table public.fx_rates drop constraint fx_rates_one_per_date",
-  "pay-access": `grant update, delete on public.payments to authenticated;
+  "invoice-unique": "drop index public.invoices_owner_dealer_no_key",
+  "pay-block": `create or replace function public.payments_guard() returns trigger
+    language plpgsql security definer set search_path = '' as $$
+    begin raise exception 'broken' using errcode = '23514'; end $$`,
+  "pay-access": `grant insert, update, delete on public.payments to authenticated;
+    create policy "поломка: вставлять" on public.payments for insert with check (true);
     create policy "поломка: удалять" on public.payments for delete using (true)`,
 };
 
@@ -228,6 +235,16 @@ describe("«Только один раз» и «только один»", () => 
   it("О5: один курс на дату", async () => {
     const c = await setup();
     await rejects("insert into public.fx_rates (owner_id, rate_date, rate) values ($1,$2,501)", [c.user, DAY], "23505");
+  });
+
+  it("О6: один счёт с парой «дилер + номер» у пользователя", async () => {
+    const c = await setup();
+    await rejects(
+      `insert into public.invoices (owner_id, period_id, dealer_name, invoice_no, amount_usd, expires_on)
+       select owner_id, period_id, dealer_name, invoice_no, amount_usd, expires_on from public.invoices where id=$1`,
+      [c.inv],
+      "23505",
+    );
   });
 
   it("счёт с платежом удалить нельзя", async () => {

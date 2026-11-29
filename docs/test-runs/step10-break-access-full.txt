@@ -1,0 +1,104 @@
+$ BREAK=pay-access vitest run tests/db/payments.test.ts   (30.11 00:31:14)
+
+ RUN  v5.1.1 C:/Users/User/Desktop/AI Engineer/week-04-vibecoding-claude-code/reserve-tracker
+
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → Учтён 1482ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > вставка → На проверке 1366ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Учтён (пользователь привязывает к счёту) 1617ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > На проверке → Отклонён 1719ms
+ ✓ tests/db/payments.test.ts > Платёж: разрешённые переходы > Отклонён → На проверке 1579ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → На проверке 1336ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → Отклонён 1799ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Учтён → другой счёт 1612ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > у Учтённого нельзя изменить сумму 4474ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > Отклонён → Учтён 1481ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: На проверке → На проверке 1606ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > повтор того же статуса: Отклонён → Отклонён 1821ms
+ ✓ tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > создать сразу в «Отклонён» нельзя 1505ms
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж 1808ms
+   → expected null to be '42501' // Object.is equality
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму 1710ms
+   → expected '23514' to be '42501' // Object.is equality
+ × tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может вставить платёж в обход функции 1690ms
+   → expected null to be '42501' // Object.is equality
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О1: один номер поступления — один платёж 1414ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: «Учтён» без счёта нельзя 1478ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О3: у «На проверке» счёта нет 1579ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О4: одно подтверждение на оплаченную сумму и сумму счёта 1591ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О5: один курс на дату 1452ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > О6: один счёт с парой «дилер + номер» у пользователя 1321ms
+ ✓ tests/db/payments.test.ts > «Только один раз» и «только один» > счёт с платежом удалить нельзя 1598ms
+ ✓ tests/db/payments.test.ts > Доступ > платёж нельзя привязать к чужому счёту 1908ms
+ ✓ tests/db/payments.test.ts > Доступ > другой пользователь не видит и не меняет платёж 1873ms
+ ✓ tests/db/payments.test.ts > Запись выписки одной операцией > повторный вызов не создаёт вторую запись 1699ms
+ ✓ tests/db/payments.test.ts > Запись выписки одной операцией > другой курс на сохранённую дату: не записано ничего 1701ms
+ ✓ tests/db/payments.test.ts > Запись выписки одной операцией > ошибка в одной строке: не записано ничего 1680ms
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О1: два одновременных запроса записывают номер один раз
+ ↓ tests/db/payments.test.ts > Гонки: два соединения > О2: два одновременных отклонения проходят один раз
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может удалить платёж
+AssertionError: expected null to be '42501' // Object.is equality
+
+- Expected:
+"42501"
+
++ Received:
+null
+
+ ❯ rejects tests/db/payments.test.ts:100:17
+     98| async function rejects(sql: string, params: unknown[], code = "23514")…
+     99|   const r = await expectDbError(client, sql, params, code);
+    100|   expect(r.got).toBe(r.expected);
+       |                 ^
+    101| }
+    102|
+ ❯ tests/db/payments.test.ts:193:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может изменить сумму
+AssertionError: expected '23514' to be '42501' // Object.is equality
+
+Expected: "42501"
+Received: "23514"
+
+ ❯ rejects tests/db/payments.test.ts:100:17
+     98| async function rejects(sql: string, params: unknown[], code = "23514")…
+     99|   const r = await expectDbError(client, sql, params, code);
+    100|   expect(r.got).toBe(r.expected);
+       |                 ^
+    101| }
+    102|
+ ❯ tests/db/payments.test.ts:200:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/db/payments.test.ts > Платёж: запрещённые переходы (отклоняет база) > пользователь не может вставить платёж в обход функции
+AssertionError: expected null to be '42501' // Object.is equality
+
+- Expected:
+"42501"
+
++ Received:
+null
+
+ ❯ rejects tests/db/payments.test.ts:100:17
+     98| async function rejects(sql: string, params: unknown[], code = "23514")…
+     99|   const r = await expectDbError(client, sql, params, code);
+    100|   expect(r.got).toBe(r.expected);
+       |                 ^
+    101| }
+    102|
+ ❯ tests/db/payments.test.ts:206:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 25 passed | 2 skipped (30)
+   Start at  00:31:14
+   Duration  48.19s (tests 100%)
+
+код выхода: 1
