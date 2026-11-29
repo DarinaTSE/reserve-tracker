@@ -1,0 +1,350 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Разбор выписки</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* одна колонка: переключатель состояний макета, шапка сервиса, экран по адресу после # */
+:root{--bg:oklch(0.985 0.005 250);--card:#fff;--fg:oklch(0.2 0.02 250);--muted:oklch(0.5 0.02 250);--line:oklch(0.9 0.01 250);
+  --brand:oklch(0.55 0.17 250);--on-brand:#fff;--ok:oklch(0.93 0.06 150);--warn:oklch(0.94 0.09 90);--bad:oklch(0.93 0.05 25);--bad-fg:oklch(0.5 0.2 27);--idle:oklch(0.94 0.008 250);
+  --r:.75rem;--font:"Geist","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:oklch(0.18 0.015 250);--card:oklch(0.23 0.018 250);--fg:oklch(0.94 0.008 250);--muted:oklch(0.72 0.02 250);--line:oklch(0.34 0.02 250);
+  --brand:oklch(0.72 0.13 250);--on-brand:oklch(0.17 0.03 250);--ok:oklch(0.35 0.07 150);--warn:oklch(0.38 0.07 85);--bad:oklch(0.34 0.08 25);--bad-fg:oklch(0.76 0.14 25);--idle:oklch(0.31 0.015 250);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:oklch(0.18 0.015 250);--card:oklch(0.23 0.018 250);--fg:oklch(0.94 0.008 250);--muted:oklch(0.72 0.02 250);--line:oklch(0.34 0.02 250);
+  --brand:oklch(0.72 0.13 250);--on-brand:oklch(0.17 0.03 250);--ok:oklch(0.35 0.07 150);--warn:oklch(0.38 0.07 85);--bad:oklch(0.34 0.08 25);--bad-fg:oklch(0.76 0.14 25);--idle:oklch(0.31 0.015 250);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);font-variant-numeric:tabular-nums}
+main{max-width:880px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 8px}p{margin:6px 0}
+.muted{color:var(--muted)}
+.demo{border:1px dashed var(--line);border-radius:var(--r);padding:8px 12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0;min-width:0}
+.card.bad{border-color:var(--bad-fg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+nav a{padding:6px 12px;border-radius:var(--r);color:var(--fg);text-decoration:none;border:1px solid transparent}
+nav a[aria-current="page"]{background:var(--card);border-color:var(--line);font-weight:600}
+a{color:var(--brand)}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r)*.7);padding:6px 12px;max-width:100%}
+button,select{cursor:pointer}button:hover{border-color:var(--brand)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button.main,button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
+textarea{width:100%;min-height:150px;font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;white-space:nowrap}td.n{white-space:nowrap;text-align:right}
+.t{display:inline-block;border-radius:99px;padding:1px 9px;background:var(--idle)}
+.t.ok{background:var(--ok)}.t.warn{background:var(--warn)}.t.bad{background:var(--bad)}
+.big{font-size:22px;font-weight:700}
+.next{background:var(--idle);border-radius:var(--r);padding:12px 16px;margin:8px 0 12px}.next.ok{background:var(--ok)}.next.warn{background:var(--warn)}.next .muted{color:var(--fg)}.next .big{line-height:1.3;text-wrap:balance}
+.err{color:var(--bad-fg);font-weight:600}
+li{margin-bottom:8px}.src{display:block;margin-top:2px;padding:4px 8px;background:var(--idle);border-radius:6px;font:12.5px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:4px 16px;margin:8px 0}dt{color:var(--muted)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
+progress{width:100%;accent-color:var(--brand)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.pair>div{border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}.pair dl{grid-template-columns:max-content 1fr}
+</style>
+
+<main>
+  <div class="demo">
+    <div class="muted">Макет после трёх кругов комментариев.&#32;Все дилеры, суммы, номера и курсы вымышленные, ничего никуда не записывается.</div>
+    <div class="row"><b>Состояния:</b>
+      <button data-state="empty">Пусто</button><button data-state="loading">Загрузка</button><button data-state="error">Ошибка</button><button data-state="done">Готово</button>
+      <button data-reset="1">Начать заново</button>
+    </div>
+  </div>
+  <h1>Резерв счетов</h1>
+  <nav class="row" aria-label="Разделы">
+    <a href="#invoices">Счета</a><a href="#statement">Вставка выписки</a><a href="#payments">Платежи</a>
+  </nav>
+  <div id="screen" aria-live="polite"></div>
+</main>
+
+<script>
+const TODAY = '29.11.2026';
+const SUPPLY = {kz:'Склад КЗ', rf:'Склад РФ', both:'Склад КЗ и РФ', cn:'Заказ: завод КНР', prf:'Заказ: завод РФ'};
+const SAMPLE = `Номер поступления;Дата;Дилер;Номер заказа;Сумма KZT
+К3000900001;29.11.2026;ТОО Альфа Трейд;1024;5000000
+К3000900002;29.11.2026;ТОО Гамма Систем;1042;500000
+К3000900003;29.11.2026;ТОО Дельта;001050;2000000
+К3000900004;29.11.2026;ТОО Альфа Трейд;999;250000
+К3000900005;29.11.2026;ALFA TRADE LLP;1055;1500000
+К3000900006;29.11.2026;ТОО Омега;7777;900000
+К3000900007;28.11.2026;ИП Бета;1031;996000
+К3000900008;29.11.2026;ИП Бета;1070;750000`;
+const BAD = `Номер поступления;Дата;Дилер;Номер заказа;Сумма KZT
+К3000900001;29.11.2026;ТОО Альфа Трейд;1024;5000000
+К3000900002;32.11.2026;ТОО Гамма Систем;1042;500000
+;29.11.2026;ТОО Дельта;1050;2000000
+К3000900004;29.11.2026;ТОО Альфа Трейд;999;`;
+
+let S, timer;
+function fresh(){
+  return {
+    invoices:[
+      {no:'1024', dealer:'ТОО «Альфа Трейд»', amount:10000, supply:'kz', until:'сегодня', soon:true},
+      {no:'1031', dealer:'ИП Бета', amount:20000, supply:'cn', until:'завтра', soon:true},
+      {no:'1042', dealer:'ТОО «Гамма Систем»', amount:4000, supply:'rf', until:'03.12', soon:false, ok:{paid:800, amount:4000}},
+      {no:'1050', dealer:'ТОО «Дельта»', amount:8000, supply:'both', until:'05.12', soon:false},
+      {no:'1055', dealer:'ТОО «Альфа Трейд»', amount:6000, supply:'', until:'завтра', soon:true},
+      {no:'1060', dealer:'ТОО «Дельта»', amount:1000, supply:'kz', until:'сегодня', soon:true},
+      {no:'1070', dealer:'ИП Бета', amount:3000, supply:'kz', until:'04.12', soon:false},
+      {no:'001070', dealer:'ИП Бета', amount:3000, supply:'rf', until:'06.12', soon:false}
+    ],
+    payments:[
+      {k:'К3000900007', date:'28.11.2026', dealer:'ИП Бета', order:'1031', kzt:996000, rate:498, status:'ok', inv:'1031'},
+      {k:'К3000800001', date:'28.11.2026', dealer:'ТОО Гамма Систем', order:'1042', kzt:398400, rate:498, status:'ok', inv:'1042'},
+      {k:'К3000800003', date:'28.11.2026', dealer:'ТОО Дельта', order:'1060', kzt:522900, rate:498, status:'ok', inv:'1060'},
+      {k:'К3000800002',date:'28.11.2026', dealer:'ТОО Дельта', order:'888', kzt:249000, rate:498, status:'no', inv:'', why:'Нет счёта с таким номером у этого дилера'}
+    ],
+    rates:{'28.11.2026':498}, text:'', phase:'empty', errors:[], draft:null, report:null, filter:'all', day:'', msg:'', link:null, pick:''
+  };
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits:2});
+const usd = p => Math.round(p.kzt / p.rate * 100) / 100;
+const norm = s => s.toLowerCase().replace(/[«»"']/g,'').replace(/(^|\s)тоо(?=\s)/g,' ').replace(/\s+/g,' ').trim();
+const digits = s => s.replace(/\D/g,'').replace(/^0+/,'');
+const btn = (attr, text, main) => `<button type="button" ${attr}${main ? ' class="main"' : ''}>${text}</button>`;
+const STATUS = {ok:['ok','Учтён'], check:['warn','На проверке'], no:['bad','Отклонён']};
+const tag = s => `<span class="t ${STATUS[s][0]}">${STATUS[s][1]}</span>`;
+const table = (head, rows) => `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
+const link = (to, text) => `<a href="#${to}">${esc(text)}</a>`;
+const payLink = p => link('payment-' + p.k.replace(/\D/g,''), p.k);
+
+function calc(inv){
+  const paid = Math.round(S.payments.filter(p => p.status === 'ok' && p.inv === inv.no).reduce((s,p) => s + usd(p), 0) * 100) / 100;
+  const share = paid / inv.amount * 100;
+  const full = share >= 99 && share <= 101;
+  const standard = full || [30,50].some(x => Math.abs(share - x) <= 1);
+  const confirmed = !!inv.ok && inv.ok.paid === paid && inv.ok.amount === inv.amount;
+  const stock = ['kz','rf','both'].includes(inv.supply);
+  let step, cls = '', need = false;
+  if (!paid) step = 'Оплаты нет';
+  else if (!standard && !confirmed) { step = 'Подтвердить сумму'; cls = 'warn'; need = true; }
+  else if (share > 101) { step = 'Переплата: проверить вручную'; cls = 'warn'; }
+  else if (!inv.supply) { step = 'Укажите вид поставки'; cls = 'warn'; }
+  else if (share >= 99) { cls = 'ok'; step = {kz:'Нужен шаблон КЗ (самовывоз)', rf:'Нужен шаблон РФ (через ТК)', both:'Нужны два шаблона: КЗ и РФ', cn:'Проверить, размещён ли заказ; после поступления на склад КЗ нужен шаблон КЗ', prf:'Проверить, размещён ли заказ; после готовности нужен шаблон РФ (через ТК)'}[inv.supply]; }
+  else if (share >= 29) step = stock ? 'Предоплата' : 'Предоплата: разместить заказ на ' + (inv.supply === 'cn' ? 'заводе КНР' : 'заводе РФ');
+  else if (stock) step = 'Резерв';
+  else { step = 'Требуется согласование / уточнение'; cls = 'warn'; }
+  return {paid, share, standard, confirmed, step, cls, need, burning: inv.soon && share < 99};
+}
+
+function parse(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const errors = [], rows = [], seen = {};
+  if (lines.length < 2) return {errors:['Нет строк с платежами. Первая строка должна быть заголовком.'], rows};
+  const d = lines[0].includes(';') ? ';' : ',';
+  const head = lines[0].split(d).map(x => x.trim().toLowerCase());
+  const want = ['номер поступления','дата','дилер','номер заказа','сумма kzt'];
+  if (want.some((w,i) => head[i] !== w)) return {errors:[{msg:'Строка 1: нужен заголовок «Номер поступления; Дата; Дилер; Номер заказа; Сумма KZT».', line:lines[0]}], rows};
+  lines.slice(1).forEach((l,i) => {
+    const [k='', date='', dealer='', order='', sum=''] = l.split(d).map(x => x.trim());
+    const bad = [], m = date.match(/^(\d\d)\.(\d\d)\.(\d{4})$/);
+    const real = m && new Date(+m[3], m[2]-1, +m[1]).getDate() === +m[1] && +m[2] >= 1 && +m[2] <= 12;
+    const kzt = Number(sum.replace(/\s/g,'').replace(',','.'));
+    if (!k) bad.push('нет номера поступления'); else if (seen[k]) bad.push('номер уже есть в строке ' + seen[k]);
+    if (!real) bad.push(`неверная дата «${date}»`);
+    if (!dealer) bad.push('нет дилера');
+    if (!digits(order)) bad.push('нет номера заказа');
+    if (!(kzt > 0)) bad.push(sum ? `неверная сумма «${sum}»` : 'нет суммы');
+    if (k && !seen[k]) seen[k] = i + 2;
+    if (bad.length) errors.push({msg:`Строка ${i+2}: ${bad.join(', ')}.`, line:l}); else rows.push({k, date, dealer, order, kzt});
+  });
+  return {errors, rows};
+}
+
+function classify(rows){
+  const out = {add:[], repeat:[], differ:[], foreign:0};
+  rows.forEach(r => {
+    const old = S.payments.find(p => p.k === r.k);
+    if (old) {
+      const same = old.kzt === r.kzt && old.date === r.date && norm(old.dealer) === norm(r.dealer) && digits(old.order) === digits(r.order);
+      (same ? out.repeat : out.differ).push(r); return;
+    }
+    const mine = S.invoices.some(i => norm(i.dealer) === norm(r.dealer));
+    const exact = S.invoices.filter(i => norm(i.dealer) === norm(r.dealer) && digits(i.no) === digits(r.order));
+    if (exact.length === 1) out.add.push({...r, status:'ok', inv:exact[0].no});
+    else if (mine || S.invoices.some(i => digits(i.no) === digits(r.order))) out.add.push({...r, status:'check', inv:'', why: exact.length > 1 ? `Подходят два счёта: ${exact.map(i => i.no).join(' и ')}` : mine ? 'Нет счёта с таким номером у этого дилера' : 'Дилер не найден, хотя счёт с таким номером есть'});
+    else out.foreign++;
+  });
+  return out;
+}
+
+function work(delay, then){
+  clearTimeout(timer); S.phase = 'loading'; render();
+  timer = setTimeout(() => { then(); render(); }, delay || 900);
+}
+function check(delay){
+  const {errors, rows} = parse(S.text);
+  work(delay, () => {
+    S.errors = errors;
+    if (errors.length) { S.phase = 'error'; return; }
+    const c = classify(rows);
+    if (!c.add.length) { S.report = c; S.phase = 'nothing'; return; }
+    S.draft = {...c, rates:{}, checked:false}; S.msg = ''; S.phase = 'preview';
+  });
+}
+const rateOf = date => S.rates[date] || Number(String(S.draft.rates[date] || '').replace(',','.')) || 0;
+
+const skippedText = c => `<p>Повторы: <b>${c.repeat.length}</b>. Чужие, не сохраняются: <b>${c.foreign}</b>.</p>` +
+  (c.differ.length ? `<p class="err">Расхождение: ${c.differ.map(r => esc(r.k)).join(', ')} уже записан с другими данными. Старая запись не изменена.</p>` : '');
+
+function dayTotal(list, day){
+  const l = list.filter(p => p.date === day && p.status !== 'no');
+  return `<p><span class="big">${num(l.reduce((s,p) => s+p.kzt, 0))} тг &nbsp;|&nbsp; ${num(l.reduce((s,p) => s+usd(p), 0))} USD</span><br><span class="muted">Платежей: ${l.length}, включая «На проверке», без отклонённых.</span></p>`;
+}
+const lastDay = list => list.map(p => p.date).sort((a,b) => a.split('.').reverse().join('').localeCompare(b.split('.').reverse().join(''))).pop();
+
+const errorList = () => `<ul>${S.errors.map(e => typeof e === 'string' ? `<li>${esc(e)}</li>` : `<li>${esc(e.msg)}<code class="src">${esc(e.line)}</code></li>`).join('')}</ul>`;
+
+const views = {
+  statement(){
+    if (S.phase === 'loading') return `<div class="card"><h2>Проверяем строки</h2><progress></progress><p class="muted">Пока проверка не закончена, ничего не записывается.</p>${btn('data-act="cancel"','Отменить')}</div>`;
+    if (S.phase === 'error') return `<div class="card bad"><h2>Ничего не записано</h2><p>Исправьте строки и проверьте ещё раз.</p>${errorList()}<div class="row">${btn('data-act="fix"','Исправить текст',true)}${btn('data-act="clear"','Очистить')}</div></div>`;
+    if (S.phase === 'nothing') return `<div class="card"><h2>Новых платежей нет</h2>${skippedText(S.report)}<div class="row">${btn('data-act="clear"','Вставить другую выписку',true)}${btn('data-act="payments"','Открыть платежи')}</div></div>`;
+    if (S.phase === 'preview') {
+      const d = S.draft, dates = [...new Set(d.add.map(r => r.date))].sort();
+      const ready = dates.every(rateOf);
+      return `<div class="card"><h2>Проверьте перед записью</h2>
+        <p>Курс НБ РК, тенге за 1 USD:</p>${dates.map(x => `<div class="row"><label for="rate-${x}">${x}</label>${S.rates[x] ? `<input id="rate-${x}" value="${S.rates[x]}" size="8" disabled><span class="muted">уже сохранён, не меняется</span>` : `<input id="rate-${x}" data-rate="${x}" inputmode="decimal" size="8" placeholder="например 500" value="${esc(d.rates[x] || '')}">`}</div>`).join('')}
+        <div class="row">${btn('data-act="recalc"','Пересчитать в USD')}</div>
+        ${table(['Номер','Дилер','Заказ','Тенге','USD','Будет'], d.add.map(r => `<tr><td>${esc(r.k)}</td><td>${esc(r.dealer)}</td><td>${esc(r.order)}</td><td class="n">${num(r.kzt)}</td><td class="n">${rateOf(r.date) ? num(usd({...r, rate:rateOf(r.date)})) : 'нет курса'}</td><td>${tag(r.status)}${r.why ? `<br><span class="muted">${r.why}</span>` : ''}</td></tr>`))}
+        ${skippedText(d)}
+        <div class="row"><label><input type="checkbox" id="checked" ${d.checked ? 'checked' : ''}> Курс и суммы в долларах проверены</label></div>
+        <p class="muted">Платёж «Учтён» изменить или удалить будет нельзя.</p>
+        ${S.msg ? `<p class="err">${S.msg}</p>` : ''}
+        <div class="row">${btn('data-act="write"', `Записать платежи: ${d.add.length}`, ready && d.checked)}${btn('data-act="fix"','Назад к тексту')}</div></div>`;
+    }
+    if (S.phase === 'done') {
+      const r = S.report, ok = r.add.filter(p => p.status === 'ok').length;
+      return `<div class="card"><h2>Записано платежей: ${r.add.length}</h2><p>${tag('ok')} ${ok} &nbsp; ${tag('check')} ${r.add.length - ok}</p>${skippedText(r)}<h2>Итог за ${lastDay(r.add)}</h2>${dayTotal(S.payments, lastDay(r.add))}<div class="row">${btn('data-act="review"','Разобрать «На проверке»',true)}${btn('data-act="invoices"','Что с моими счетами')}${btn('data-act="clear"','Вставить ещё')}</div></div>`;
+    }
+    return `${S.errors.length ? `<div class="card bad"><h2>Что исправить</h2><p class="muted">Это ошибки последней проверки. Список обновится после новой.</p>${errorList()}</div>` : ''}<div class="card"><h2>Вставьте строки вечерней выписки</h2><p class="muted">Пять колонок с заголовком, разделитель «;» или «,».</p>
+      <label for="text" class="muted">Строки выписки</label><textarea id="text" spellcheck="false" placeholder="Номер поступления;Дата;Дилер;Номер заказа;Сумма KZT">${esc(S.text)}</textarea>
+      ${S.msg ? `<p class="err">${S.msg}</p>` : ''}
+      <div class="row">${btn('data-act="check"','Проверить строки',true)}${btn('data-act="sample"','Подставить пример')}${btn('data-act="bad"','Пример с ошибками')}<label>или CSV-файл <input type="file" id="file" accept=".csv,text/csv"></label></div></div>`;
+  },
+  payments(){
+    if (!S.payments.length) return `<div class="card"><h2>Платежей пока нет</h2><p>Вставьте вечернюю выписку, и здесь появятся ваши платежи.</p>${btn('data-act="statement"','Вставить выписку',true)}</div>`;
+    const days = [...new Set(S.payments.map(p => p.date))].sort().reverse();
+    const day = days.includes(S.day) ? S.day : lastDay(S.payments);
+    const list = S.payments.filter(p => S.filter === 'all' || p.status === S.filter);
+    const chip = (f, t) => btn(`data-filter="${f}" aria-pressed="${S.filter === f}"`, `${t}: ${S.payments.filter(p => f === 'all' || p.status === f).length}`);
+    return `<div class="card"><div class="row"><label for="day"><b>Итог за</b></label><select id="day">${days.map(x => `<option ${x === day ? 'selected' : ''}>${x}</option>`).join('')}</select></div>${dayTotal(S.payments, day)}</div>
+      <div class="card"><div class="row">${chip('all','Все')}${chip('check','На проверке')}${chip('ok','Учтён')}${chip('no','Отклонён')}</div>
+      ${list.length ? table(['Номер','Дата','Дилер','Заказ','Тенге','USD','Статус'], list.map(p => `<tr><td>${payLink(p)}</td><td>${p.date}</td><td>${esc(p.dealer)}</td><td>${esc(p.order)}</td><td class="n">${num(p.kzt)}</td><td class="n">${num(usd(p))}</td><td>${tag(p.status)}${p.status === 'check' && p.why ? `<br><span class="muted">${p.why}</span>` : ''}</td></tr>`)) : `<p>В этом статусе платежей нет.</p>${btn('data-filter="all"','Показать все')}`}</div>`;
+  },
+  payment(id){
+    const p = S.payments.find(x => x.k.replace(/\D/g,'') === id);
+    if (!p) return `<div class="card"><h2>Такого платежа нет</h2><p>Он ещё не записан в этой демонстрации.</p>${btn('data-act="payments"','К платежам',true)}</div>`;
+    const info = `<dl><dt>Дата</dt><dd>${p.date}</dd><dt>Дилер в выписке</dt><dd>${esc(p.dealer)}</dd><dt>Заказ в выписке</dt><dd>${esc(p.order)}</dd><dt>Сумма</dt><dd>${num(p.kzt)} тг по курсу ${p.rate} = ${num(usd(p))} USD</dd></dl>`;
+    let act;
+    if (p.status === 'ok') act = `<p>Привязан к счёту ${link('invoice-' + p.inv, p.inv)}. «Учтён» нельзя изменить или удалить.</p>`;
+    else if (p.status === 'no') act = `<p class="muted">Не входит в оплату и итог дня.</p><div class="row">${btn('data-act="back" data-k="' + p.k + '"','Вернуть на проверку',true)}</div>`;
+    else if (S.link && S.link.k === p.k) {
+      const i = S.invoices.find(x => x.no === S.link.inv);
+      const c = calc(i), after = (c.paid + usd(p)) / i.amount * 100, pct = x => num(Math.round(x*10)/10) + '%';
+      act = `<div class="card bad"><h2>Проверьте привязку</h2><div class="pair">
+        <div><h2>Платёж</h2><dl><dt>Номер</dt><dd>${esc(p.k)}</dd><dt>Дата</dt><dd>${p.date}</dd><dt>Дилер</dt><dd>${esc(p.dealer)}</dd><dt>Заказ</dt><dd>${esc(p.order)}</dd><dt>Сумма</dt><dd>${num(p.kzt)} тг<br>${num(usd(p))} USD по курсу ${p.rate}</dd></dl></div>
+        <div><h2>Выбранный счёт</h2><dl><dt>Номер</dt><dd>${i.no}</dd><dt>Дилер</dt><dd>${i.dealer}</dd><dt>Сумма</dt><dd>${num(i.amount)} USD</dd><dt>Уже оплачено</dt><dd>${num(c.paid)} USD (${pct(c.share)})</dd></dl></div></div>
+        <div class="next warn"><div class="muted">Доля оплаты после привязки</div><div class="big">${pct(after)}</div><div>${num(c.paid + usd(p))} из ${num(i.amount)} USD</div></div>
+        <p class="err">Отменить привязку будет нельзя.</p><div class="row">${btn('data-act="confirmlink"','Привязать и учесть',true)}${btn('data-act="unlink"','Назад')}</div></div>`;
+    } else act = `<div class="row"><label for="pick">Счёт</label><select id="pick"><option value="">Выберите счёт</option>${S.invoices.map(i => `<option value="${i.no}" ${S.pick === i.no ? 'selected' : ''}>${i.no} · ${i.dealer} · ${num(i.amount)} USD</option>`).join('')}</select>${btn('data-act="link" data-k="' + p.k + '"','Привязать к счёту',true)}</div><div class="row">${btn('data-act="reject" data-k="' + p.k + '"','Отклонить платёж')}</div>${S.msg ? `<p class="err">${S.msg}</p>` : ''}`;
+    return `<div class="card"><h2>Платёж ${esc(p.k)} ${tag(p.status)}</h2>${p.status === 'check' && p.why ? `<div class="next warn"><div class="muted">Почему на проверке</div><div><b>${p.why}</b></div></div>` : ''}${info}${act}<div class="row">${btn('data-act="payments"','Ко всем платежам')}</div></div>`;
+  },
+  invoices(){
+    const all = S.invoices.map(i => [i, calc(i)]);
+    return `<div class="card"><h2>Горят: ${all.filter(x => x[1].burning).length}</h2><p class="muted">Резерв истекает сегодня или завтра. Оплаченные на 100% и с переплатой сюда не входят.</p></div>
+      <div class="card">${table(['Счёт','Дилер','Сумма, USD','Резерв до','Оплачено','Следующий шаг'], all.map(([i,c]) => `<tr><td>${link('invoice-' + i.no, i.no)}</td><td>${i.dealer}</td><td class="n">${num(i.amount)}</td><td>${c.burning ? `<span class="t bad">${i.until}</span>` : i.until}</td><td class="n">${Math.round(c.share)}%</td><td><span class="t ${c.cls}">${c.step}</span></td></tr>`))}</div>`;
+  },
+  invoice(no){
+    const i = S.invoices.find(x => x.no === no);
+    if (!i) return views.invoices();
+    const c = calc(i), own = S.payments.filter(p => p.status === 'ok' && p.inv === no);
+    return `<div class="card"><h2>Счёт ${no}, ${i.dealer}</h2>
+      <div class="next ${c.cls}"><div class="muted">Следующий шаг</div><div class="big">${c.step}</div>
+      ${c.need ? `<p>Доля не равна 30, 50 или 100%: оплачено ${num(Math.round(c.share*10)/10)}%.</p>${btn(`data-act="oksum" data-inv="${no}"`,'Подтвердить сумму',true)}` : ''}
+      ${c.confirmed && !c.standard ? `<p>Сумма подтверждена вами. После нового платежа подтверждение сбросится.</p>${btn(`data-act="unsum" data-inv="${no}"`,'Отменить подтверждение')}` : ''}</div><dl><dt>Сумма</dt><dd>${num(i.amount)} USD</dd><dt>Оплачено</dt><dd>${num(c.paid)} USD (${num(Math.round(c.share*10)/10)}%)</dd><dt>Резерв до</dt><dd>${i.until}${c.share >= 99 ? ', оплачен: не входит в «Горят»' : ''}</dd></dl>
+      <div class="row"><label for="supply">Вид поставки</label><select id="supply" data-inv="${no}"><option value="">Не указан</option>${Object.entries(SUPPLY).map(([k,v]) => `<option value="${k}" ${i.supply === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>      <h2 style="margin-top:16px">Платежи по счёту: ${own.length}</h2>${table(['Номер поступления','Дата','Тенге','Курс','USD'], [...own.map(p => `<tr><td>${payLink(p)}</td><td>${p.date}</td><td class="n">${num(p.kzt)}</td><td class="n">${p.rate}</td><td class="n">${num(usd(p))}</td></tr>`), `<tr><th colspan="2">Итого</th><td class="n"><b>${num(own.reduce((s,p) => s + p.kzt, 0))}</b></td><td></td><td class="n"><b>${num(c.paid)}</b></td></tr>`])}
+      <p><b>Итоговая доля оплаты: ${num(Math.round(c.share*10)/10)}%</b> <span class="muted">(${num(c.paid)} из ${num(i.amount)} USD)</span></p>
+      ${own.length ? '' : '<p class="muted">Учтённых платежей пока нет.</p>'}
+      <div class="row">${btn('data-act="invoices"','Ко всем счетам')}</div></div>`;
+  }
+};
+
+function render(){
+  const [name, id] = (location.hash.slice(1) || 'statement').split('-');
+  const view = views[name] ? name : 'statement';
+  document.getElementById('screen').innerHTML = views[view](id);
+  document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + view || a.hash === '#' + view + 's' ? 'page' : 'false'));
+  const st = view === 'statement' ? (S.phase === 'nothing' ? 'done' : S.phase) : '';
+  document.querySelectorAll('[data-state]').forEach(b => b.setAttribute('aria-pressed', b.dataset.state === st));
+}
+const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
+function write(){
+  const d = S.draft;
+  d.add.forEach(r => { const rate = rateOf(r.date); S.rates[r.date] = rate; S.payments.unshift({...r, rate}); });
+  S.report = d; S.draft = null; S.phase = 'done'; S.day = '';
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'text') S.text = t.value;
+  if (t.dataset.rate) { S.draft.rates[t.dataset.rate] = t.value; S.draft.checked = false; document.getElementById('checked').checked = false; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'checked') { S.draft.checked = t.checked; S.msg = ''; render(); }
+  else if (t.dataset.rate) render();
+  else if (t.id === 'day') { S.day = t.value; render(); }
+  else if (t.id === 'pick') { S.pick = t.value; S.msg = ''; }
+  else if (t.id === 'supply') { S.invoices.find(i => i.no === t.dataset.inv).supply = t.value; render(); }
+  else if (t.id === 'file' && t.files[0]) t.files[0].text().then(x => { S.text = x; S.errors = []; S.msg = ''; render(); });
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.reset) { clearTimeout(timer); S = fresh(); return go('statement'); }
+  if (d.filter) { S.filter = d.filter; return render(); }
+  if (d.state) {
+    clearTimeout(timer); S = fresh();
+    if (d.state === 'loading') { S.text = SAMPLE; go('statement'); return check(4000); }
+    if (d.state === 'error') { S.text = BAD; S.errors = parse(BAD).errors; S.phase = 'error'; }
+    if (d.state === 'done') { S.text = SAMPLE; S.draft = {...classify(parse(SAMPLE).rows), rates:{'29.11.2026':'500'}, checked:true}; write(); }
+    if (d.state === 'empty') S.payments = [];
+    return go('statement');
+  }
+  const p = S.payments.find(x => x.k === d.k);
+  const inv = S.invoices.find(x => x.no === d.inv);
+  switch (d.act) {
+    case 'sample': S.text = SAMPLE; S.errors = []; S.msg = ''; break;
+    case 'bad': S.text = BAD; S.errors = []; S.msg = ''; break;
+    case 'check': if (!S.text.trim()) { S.msg = 'Вставьте строки или подставьте пример.'; break; } S.msg = ''; return check();
+    case 'cancel': clearTimeout(timer); S.phase = 'empty'; break;
+    case 'fix': S.phase = 'empty'; S.msg = ''; break;
+    case 'clear': S.phase = 'empty'; S.text = ''; S.errors = []; S.msg = ''; break;
+    case 'recalc': S.msg = [...new Set(S.draft.add.map(r => r.date))].every(rateOf) ? '' : 'Введите курс для каждой даты.'; break;
+    case 'write':
+      if (![...new Set(S.draft.add.map(r => r.date))].every(rateOf)) S.msg = 'Введите курс для каждой даты.';
+      else if (!S.draft.checked) S.msg = 'Отметьте, что курс и суммы в долларах проверены.';
+      else { S.msg = ''; return work(900, write); }
+      break;
+    case 'review': S.filter = 'check'; return go('payments');
+    case 'payments': S.msg = ''; S.link = null; return go('payments');
+    case 'invoices': return go('invoices');
+    case 'statement': return go('statement');
+    case 'link': if (!S.pick) S.msg = 'Выберите счёт.'; else { S.link = {k:p.k, inv:S.pick}; S.msg = ''; } break;
+    case 'unlink': S.link = null; break;
+    case 'confirmlink': { const q = S.payments.find(x => x.k === S.link.k); q.status = 'ok'; q.inv = S.link.inv; S.link = null; S.pick = ''; break; }
+    case 'reject': p.status = 'no'; S.msg = ''; break;
+    case 'back': p.status = 'check'; break;
+    case 'oksum': inv.ok = {paid:calc(inv).paid, amount:inv.amount}; break;
+    case 'unsum': delete inv.ok; break;
+  }
+  render();
+});
+addEventListener('hashchange', () => { S.msg = ''; S.link = null; S.pick = ''; render(); });
+S = fresh(); render();
+</script>
