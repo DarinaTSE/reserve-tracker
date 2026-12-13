@@ -42,3 +42,7 @@ next-env.d.ts
 
 # скриншоты для сдачи (содержат личные данные) — не публикуем
 /docs/screenshots/
+
+# Playwright
+test-results/
+playwright-report/
