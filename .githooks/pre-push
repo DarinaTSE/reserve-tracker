@@ -9,14 +9,19 @@ fail() { echo ""; echo "✖ pre-push: $1"; echo "  Push отменён. Испр
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$ZERO" ] && continue            # удаление ветки — пропускаем
 
-  # Защита основной ветки: прямой push в main запрещён
-  case "$remote_ref" in
-    refs/heads/main|refs/heads/master)
-      [ "$ALLOW_PUSH_MAIN" = "1" ] || fail "прямой push в ${remote_ref#refs/heads/} запрещён. Работай в ветке и открывай PR (разово: ALLOW_PUSH_MAIN=1 git push)." ;;
-  esac
-
   # Диапазон новых коммитов
   if [ "$remote_sha" = "$ZERO" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+
+  # Показываем, что именно уйдёт этим пушем (урок 8, слайд 7)
+  echo "pre-push: ветка ${remote_ref#refs/heads/}, уйдут коммиты:"
+  git log --oneline $range | sed 's/^/   /'
+
+  # Защита основной ветки: прямой push в main остановлен, пока не сказано явно DEPLOY=1
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      [ "$DEPLOY" = "1" ] || fail "push в ${remote_ref#refs/heads/} остановлен: main — это продакшен. Работай в короткой ветке и открывай pull request. Осознанно выкатить: DEPLOY=1 git push." ;;
+  esac
+
   files=$(git log --name-only --pretty=format: --diff-filter=AM $range | sort -u)
 
   # 1. Секреты и личные файлы не уходят в git (Правило 0)
