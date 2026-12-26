@@ -1,0 +1,46 @@
+#!/bin/sh
+# pre-push: не пускает в удалённую ветку неподготовленные коммиты.
+# Включение (один раз): npm run hooks:install
+# Обход в крайнем случае: git push --no-verify (осознанно, и скажи об этом в PR).
+
+ZERO=0000000000000000000000000000000000000000
+fail() { echo ""; echo "✖ pre-push: $1"; echo "  Push отменён. Исправь и повтори."; exit 1; }
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$ZERO" ] && continue            # удаление ветки — пропускаем
+
+  # Защита основной ветки: прямой push в main запрещён
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      [ "$ALLOW_PUSH_MAIN" = "1" ] || fail "прямой push в ${remote_ref#refs/heads/} запрещён. Работай в ветке и открывай PR (разово: ALLOW_PUSH_MAIN=1 git push)." ;;
+  esac
+
+  # Диапазон новых коммитов
+  if [ "$remote_sha" = "$ZERO" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+  files=$(git log --name-only --pretty=format: --diff-filter=AM $range | sort -u)
+
+  # 1. Секреты и личные файлы не уходят в git (Правило 0)
+  echo "$files" | grep -Ei '(^|/)\.env($|\.)|docs/screenshots/' | grep -v '\.env\.example' \
+    && fail "в коммитах есть .env или docs/screenshots/ (см. Правило 0 и 1)."
+
+  added=$(git log -p --no-color --pretty=format: $range -- . ':!package-lock.json' | grep -E '^\+[^+]' )
+  echo "$added" | grep -E 'service_role|sb_secret_|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}|postgres(ql)?://[^ :]+:[^ @]+@' \
+    && fail "в добавленных строках похоже на секрет (ключ service_role, JWT, пароль в строке подключения)."
+
+  # 2. Изменения базы — только миграциями (Правило 2): нельзя править уже существующую миграцию
+  git log --name-only --pretty=format: --diff-filter=M $range | grep '^supabase/migrations/' \
+    && fail "изменена уже существующая миграция. Добавь новый файл миграции."
+done
+
+# 3. Проверки кода. Типы и юнит-тесты блокируют всегда. Линтер пока предупреждает:
+#    в проекте есть старые ошибки линтера (supabase/functions, setState в эффекте).
+#    После их исправления включить жёстко: STRICT_LINT=1.
+echo "pre-push: проверка типов…"; npx --no-install tsc --noEmit || fail "ошибки типов."
+echo "pre-push: юнит-тесты…";     npm run --silent test         || fail "юнит-тесты не прошли."
+echo "pre-push: линтер…"
+if ! npm run --silent lint >/dev/null 2>&1; then
+  if [ "$STRICT_LINT" = "1" ]; then fail "линтер нашёл ошибки."; else echo "⚠ линтер нашёл ошибки (пока предупреждение)"; fi
+fi
+
+echo "✔ pre-push: всё в порядке."
+exit 0
