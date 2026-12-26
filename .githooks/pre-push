@@ -28,7 +28,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   echo "$files" | grep -Ei '(^|/)\.env($|\.)|docs/screenshots/' | grep -v '\.env\.example' \
     && fail "в коммитах есть .env или docs/screenshots/ (см. Правило 0 и 1)."
 
-  added=$(git log -p --no-color --pretty=format: $range -- . ':!package-lock.json' | grep -E '^\+[^+]' )
+  added=$(git log -p --no-color --pretty=format: $range -- . ':!package-lock.json' ':!.githooks' | grep -E '^\+[^+]' )
   echo "$added" | grep -E 'service_role|sb_secret_|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}|postgres(ql)?://[^ :]+:[^ @]+@' \
     && fail "в добавленных строках похоже на секрет (ключ service_role, JWT, пароль в строке подключения)."
 
