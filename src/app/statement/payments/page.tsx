@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { AuthGate } from "@/components/AuthGate";
 import { Nav } from "@/components/Nav";
+import { flags } from "@/lib/flags";
+import { paymentsToCsv } from "@/lib/exportCsv";
 import {
   DayTotal, STATUS_TEXT, StatusTag, loadOwnPayments, num, ruDate,
   type Payment, type PaymentStatus,
@@ -61,6 +63,12 @@ function Payments({ session }: { session: Session }) {
   const days = [...new Set(payments.map((p) => p.paid_on))].sort().reverse();
   const day = days.includes(chosenDay) ? chosenDay : days[0];
   const list = payments.filter((p) => filter === "all" || p.status === filter);
+  const downloadCsv = () => {
+    const url = URL.createObjectURL(new Blob([paymentsToCsv(list)], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `platezhi-${filter}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const show = (f: PaymentStatus | "all") =>
     router.replace(f === "all" ? "/statement/payments" : `/statement/payments?status=${f}`, { scroll: false });
 
@@ -87,6 +95,9 @@ function Payments({ session }: { session: Session }) {
                 {f === "all" ? "Все" : STATUS_TEXT[f]}: {payments.filter((p) => f === "all" || p.status === f).length}
               </Button>
             ))}
+            {flags.exportCsv && list.length > 0 && (
+              <Button size="sm" variant="outline" className="ml-auto" onClick={downloadCsv}>Скачать CSV</Button>
+            )}
           </div>
           {list.length === 0 ? (
             <>
