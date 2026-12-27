@@ -23,12 +23,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Клиент PostgreSQL 17 (как у базы) и age
+      - name: Клиент PostgreSQL 17 (как у базы)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-common age
+          sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17
+
+      # age из apt (1.1) не понимает новые (постквантовые) ключи age1pq…; ставим закреплённую версию из исходников
+      # (go проверяет контрольные суммы модулей по sumdb).
+      - name: age 1.4.0
+        run: |
+          go install filippo.io/age/cmd/age@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Дамп и шифрование
         env:
@@ -38,6 +45,8 @@ jobs:
           set -euo pipefail
           test -n "$DB_URL" || { echo "нет секрета BACKUP_DB_URL"; exit 1; }
           test -n "$AGE_PUBLIC_KEY" || { echo "нет переменной AGE_PUBLIC_KEY"; exit 1; }
+          # в переменной должен быть только сам ключ одной строкой, без пробелов и приглашения PowerShell
+          [[ "$AGE_PUBLIC_KEY" =~ ^age1[a-z0-9]+$ ]] || { echo "AGE_PUBLIC_KEY должен быть одной строкой age1… без лишнего текста"; exit 1; }
           trap 'rm -f dump.sql' EXIT
           FILE="reserve-tracker-$(date -u +%Y%m%d-%H%M%S).sql.age"
           # порядок важен: пользователи входа раньше таблиц, которые на них ссылаются
