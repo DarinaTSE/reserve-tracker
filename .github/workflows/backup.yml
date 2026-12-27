@@ -45,7 +45,9 @@ jobs:
           set -euo pipefail
           test -n "$DB_URL" || { echo "нет секрета BACKUP_DB_URL"; exit 1; }
           test -n "$AGE_PUBLIC_KEY" || { echo "нет переменной AGE_PUBLIC_KEY"; exit 1; }
-          # в переменной должен быть только сам ключ одной строкой, без пробелов и приглашения PowerShell
+          # при копировании из PowerShell ключ часто переносится на несколько строк: убираем пробелы и переносы
+          AGE_PUBLIC_KEY="$(printf '%s' "$AGE_PUBLIC_KEY" | tr -d '[:space:]')"
+          # после этого в значении должен остаться только сам ключ (без приглашения PowerShell и прочего текста)
           [[ "$AGE_PUBLIC_KEY" =~ ^age1[a-z0-9]+$ ]] || { echo "AGE_PUBLIC_KEY должен быть одной строкой age1… без лишнего текста"; exit 1; }
           trap 'rm -f dump.sql' EXIT
           FILE="reserve-tracker-$(date -u +%Y%m%d-%H%M%S).sql.age"
