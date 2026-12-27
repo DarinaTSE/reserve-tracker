@@ -78,7 +78,9 @@ jobs:
           set -euo pipefail
           test -n "$TOKEN" && test -n "$REPO"
           # второе место обязано быть закрытым репозиторием (иначе публичны имена и размеры файлов)
-          test "$(GH_TOKEN="$TOKEN" gh api "repos/$REPO" --jq .private)" = "true" || { echo "$REPO не приватный"; exit 1; }
+          # проверка без токена: закрытый репозиторий для чужих отвечает 404, публичный отвечает 200
+          code="$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$REPO")"
+          test "$code" = "404" || { echo "$REPO виден без входа (ответ $code): сделайте его закрытым"; exit 1; }
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git -c http.extraheader="$AUTH" clone --depth 1 "https://github.com/${REPO}.git" backups
           mkdir -p backups/db
