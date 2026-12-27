@@ -1,0 +1,93 @@
+# Ночной зашифрованный бэкап базы во второе место (урок 9).
+# Дамп -> проверка, что он не обрезан -> шифрование age публичным ключом -> закрытый репозиторий GitHub (не Supabase).
+# Приватный ключ age в репозитории и в бэкапе НЕ хранится: он только в менеджере паролей владельца.
+# BACKUP_DB_URL: строка подключения Supabase «Session pooler» (порт 5432). Прямой хост db.<ref>.supabase.co работает только по IPv6,
+# а раннеры GitHub его не достают; Transaction pooler (6543) для pg_dump не годится.
+# Секреты: BACKUP_DB_URL, BACKUP_REPO_TOKEN (Settings -> Secrets and variables -> Actions -> Secrets).
+# Переменные (не секреты): AGE_PUBLIC_KEY, BACKUP_REPO (например DarinaTSE/reserve-tracker-backups).
+name: backup
+on:
+  schedule:
+    - cron: "0 21 * * *" # 02:00 по Алматы (UTC+5): ночью, когда мало запросов
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Клиент PostgreSQL 17 (как у базы) и age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Дамп и шифрование
+        env:
+          DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          AGE_PUBLIC_KEY: ${{ vars.AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL" || { echo "нет секрета BACKUP_DB_URL"; exit 1; }
+          test -n "$AGE_PUBLIC_KEY" || { echo "нет переменной AGE_PUBLIC_KEY"; exit 1; }
+          trap 'rm -f dump.sql' EXIT
+          FILE="reserve-tracker-$(date -u +%Y%m%d-%H%M%S).sql.age"
+          # порядок важен: пользователи входа раньше таблиц, которые на них ссылаются
+          pg_dump "$DB_URL" --no-owner --no-privileges --data-only --table=auth.users --table=auth.identities > dump.sql
+          # права (GRANT) сохраняем: без них после восстановления приложение получит permission denied
+          pg_dump "$DB_URL" --no-owner --schema=public >> dump.sql
+          # защита от тихо обрезанного бэкапа: в дампе должны быть главные таблицы и заметный размер
+          test "$(wc -c < dump.sql)" -gt 20000
+          grep -q "COPY auth.users" dump.sql || { echo "в дампе нет пользователей auth.users"; exit 1; }
+          grep -q "^GRANT " dump.sql || { echo "в дампе нет прав (GRANT)"; exit 1; }
+          for t in public.invoices public.payments public.profiles; do
+            grep -q "CREATE TABLE $t " dump.sql || { echo "в дампе нет $t"; exit 1; }
+          done
+          age -r "$AGE_PUBLIC_KEY" -o "$FILE" dump.sql
+          # файл правда зашифрован (а не пустой/открытый текст)
+          head -c 30 "$FILE" | grep -q "age-encryption.org/v1" || { echo "файл не похож на age"; exit 1; }
+          ! grep -q "CREATE TABLE" "$FILE" || { echo "в файле открытый текст"; exit 1; }
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          echo "SIZE=$(wc -c < "$FILE")" >> "$GITHUB_ENV"
+          echo "зашифровано: $FILE, $(wc -c < "$FILE") байт"
+
+      - name: Загрузка во второе место
+        env:
+          TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          REPO: ${{ vars.BACKUP_REPO }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN" && test -n "$REPO"
+          # второе место обязано быть закрытым репозиторием (иначе публичны имена и размеры файлов)
+          test "$(GH_TOKEN="$TOKEN" gh api "repos/$REPO" --jq .private)" = "true" || { echo "$REPO не приватный"; exit 1; }
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH" clone --depth 1 "https://github.com/${REPO}.git" backups
+          mkdir -p backups/db
+          mv "$FILE" backups/db/
+          cd backups
+          git config user.name "backup-bot"
+          git config user.email "backup-bot@users.noreply.github.com"
+          git add db
+          git commit -q -m "backup $FILE"
+          git -c http.extraheader="$AUTH" push -q origin HEAD
+          echo "загружено в $REPO/db/$FILE"
+
+      - name: Записать дату последней успешной копии
+        env:
+          DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v file="$FILE" -v size="$SIZE" <<'SQL'
+          insert into public.backup_status (id, last_success_at, file_name, size_bytes)
+          values (1, now(), :'file', :'size'::bigint)
+          on conflict (id) do update set last_success_at = excluded.last_success_at,
+            file_name = excluded.file_name, size_bytes = excluded.size_bytes;
+          SQL
