@@ -8,6 +8,7 @@ import { parseCsv } from "@/lib/csv";
 import { nextStep } from "@/lib/statement";
 import { AuthGate } from "@/components/AuthGate";
 import { Nav } from "@/components/Nav";
+import { BackupStatus } from "@/components/BackupStatus";
 import { mergeImport, rowToInvoice, type InvoiceFields } from "@/lib/importMerge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -233,6 +234,8 @@ function Dashboard({ session }: { session: Session }) {
           <Button variant="outline" onClick={() => supabase.auth.signOut()}>Выйти</Button>
         </div>
       </header>
+
+      {role === "admin" && <BackupStatus />}
 
       <Nav />
 
